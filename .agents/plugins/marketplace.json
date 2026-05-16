@@ -8,7 +8,7 @@
       "name": "troqpay",
       "source": {
         "source": "local",
-        "path": "."
+        "path": "./plugins/troqpay"
       },
       "policy": {
         "installation": "AVAILABLE",
