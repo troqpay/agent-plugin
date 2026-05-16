@@ -1,0 +1,157 @@
+#!/usr/bin/env node
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { z } from "zod";
+import { Troqpay, TroqpayAPIError } from "./troqpay-client.js";
+const metadataSchema = z.record(z.string(), z.string()).optional();
+const customerSchema = z
+    .object({
+    name: z.string().min(1),
+    email: z.string().email().optional(),
+    document: z.string().min(3).max(32).optional(),
+    phone: z.string().min(8).max(32).optional(),
+})
+    .optional();
+function getClient() {
+    const apiKey = process.env.TROQPAY_API_KEY;
+    if (!apiKey) {
+        throw new Error("TROQPAY_API_KEY is required. Set it to a trq_test_ or trq_live_ key.");
+    }
+    return new Troqpay({
+        apiKey,
+        baseUrl: process.env.TROQPAY_BASE_URL,
+    });
+}
+function asToolResult(data) {
+    return {
+        content: [
+            {
+                type: "text",
+                text: JSON.stringify(data, null, 2),
+            },
+        ],
+    };
+}
+function asToolError(error) {
+    if (error instanceof TroqpayAPIError) {
+        return {
+            isError: true,
+            content: [
+                {
+                    type: "text",
+                    text: JSON.stringify({
+                        status: error.status,
+                        type: error.type,
+                        code: error.code,
+                        message: error.message,
+                        requestId: error.requestId,
+                    }, null, 2),
+                },
+            ],
+        };
+    }
+    return {
+        isError: true,
+        content: [
+            {
+                type: "text",
+                text: error instanceof Error ? error.message : String(error),
+            },
+        ],
+    };
+}
+function areWithdrawalToolsEnabled() {
+    return process.env.TROQPAY_ENABLE_WITHDRAWALS === "true";
+}
+const server = new McpServer({
+    name: "troqpay",
+    version: "0.1.0",
+});
+server.registerTool("troqpay_create_checkout", {
+    title: "Create troqpay checkout",
+    description: "Create a Pix checkout in troqpay. Use only from trusted backend or agent environments.",
+    inputSchema: {
+        amount: z.number().int().positive().describe("Amount in BRL cents."),
+        description: z.string().min(1).max(255).optional(),
+        externalId: z.string().min(1).max(255).optional(),
+        expiresIn: z.number().int().min(60).max(86400).optional(),
+        customer: customerSchema,
+        metadata: metadataSchema,
+        idempotencyKey: z
+            .string()
+            .min(1)
+            .optional()
+            .describe("Stable key such as order_1001."),
+    },
+}, async (input) => {
+    try {
+        const { idempotencyKey, ...params } = input;
+        const checkout = await getClient().checkouts.create(params, {
+            idempotencyKey,
+        });
+        return asToolResult(checkout);
+    }
+    catch (error) {
+        return asToolError(error);
+    }
+});
+server.registerTool("troqpay_get_checkout", {
+    title: "Get troqpay checkout",
+    description: "Retrieve a troqpay checkout by id.",
+    inputSchema: {
+        checkoutId: z.string().min(1),
+    },
+}, async ({ checkoutId }) => {
+    try {
+        return asToolResult(await getClient().checkouts.retrieve(checkoutId));
+    }
+    catch (error) {
+        return asToolError(error);
+    }
+});
+server.registerTool("troqpay_get_balance", {
+    title: "Get troqpay balance",
+    description: "Retrieve the aggregate troqpay balance for the API key.",
+    inputSchema: {},
+}, async () => {
+    try {
+        return asToolResult(await getClient().balance.retrieve());
+    }
+    catch (error) {
+        return asToolError(error);
+    }
+});
+if (areWithdrawalToolsEnabled()) {
+    server.registerTool("troqpay_create_withdrawal", {
+        title: "Create troqpay withdrawal",
+        description: "Create a production withdrawal request. Requires a live key, approved account, approved destination and Idempotency-Key.",
+        inputSchema: {
+            rail: z.enum(["BRL_PIX", "USDT_WALLET"]),
+            amount: z.string().min(1).describe("Decimal BRL amount, for example 100.00."),
+            idempotencyKey: z.string().min(1),
+        },
+    }, async ({ idempotencyKey, ...params }) => {
+        try {
+            return asToolResult(await getClient().withdrawals.create(params, { idempotencyKey }));
+        }
+        catch (error) {
+            return asToolError(error);
+        }
+    });
+    server.registerTool("troqpay_get_withdrawal", {
+        title: "Get troqpay withdrawal",
+        description: "Retrieve a troqpay withdrawal by id.",
+        inputSchema: {
+            withdrawalId: z.string().min(1),
+        },
+    }, async ({ withdrawalId }) => {
+        try {
+            return asToolResult(await getClient().withdrawals.retrieve(withdrawalId));
+        }
+        catch (error) {
+            return asToolError(error);
+        }
+    });
+}
+const transport = new StdioServerTransport();
+await server.connect(transport);

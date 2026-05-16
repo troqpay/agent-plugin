@@ -1,0 +1,45 @@
+{
+  "name": "troqpay",
+  "version": "0.1.0",
+  "description": "Use troqpay payments from Codex or Claude through MCP tools.",
+  "author": {
+    "name": "troqpay",
+    "email": "dev@troqpay.com",
+    "url": "https://troqpay.com"
+  },
+  "homepage": "https://docs.troqpay.com/agents/claude-codex",
+  "repository": "https://github.com/troqpay/agent-plugin",
+  "license": "MIT",
+  "keywords": [
+    "troqpay",
+    "payments",
+    "pix",
+    "mcp"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "troqpay",
+    "shortDescription": "Create Pix checkouts and inspect troqpay payments",
+    "longDescription": "troqpay exposes MCP tools for agent-assisted Pix checkout creation, checkout lookup, balance reads and production withdrawal operations. API keys stay in environment variables.",
+    "developerName": "troqpay",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://troqpay.com",
+    "privacyPolicyURL": "https://troqpay.com/privacidade",
+    "termsOfServiceURL": "https://troqpay.com/termos",
+    "defaultPrompt": [
+      "Crie um checkout Pix de teste com a troqpay",
+      "Consulte meu saldo troqpay",
+      "Verifique o status de um checkout troqpay"
+    ],
+    "brandColor": "#8B80FF",
+    "composerIcon": "./assets/troqpay-icon.svg",
+    "logo": "./assets/troqpay-icon.svg",
+    "screenshots": []
+  }
+}

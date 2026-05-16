@@ -1,0 +1,48 @@
+{
+  "name": "@troqpay/agent-plugin",
+  "version": "0.1.0",
+  "description": "MCP server and Codex plugin wrapper for troqpay.",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/troqpay/agent-plugin.git"
+  },
+  "bugs": {
+    "url": "https://github.com/troqpay/agent-plugin/issues"
+  },
+  "homepage": "https://docs.troqpay.com/agents/claude-codex",
+  "bin": {
+    "troqpay-mcp": "./dist/mcp.js"
+  },
+  "files": [
+    "dist",
+    ".codex-plugin",
+    ".claude-plugin",
+    ".mcp.json",
+    "assets",
+    "skills",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "lint": "tsc -p tsconfig.json --noEmit",
+    "start": "node ./dist/mcp.js",
+    "verify:public": "npm run lint && npm run build",
+    "prepublishOnly": "npm run verify:public"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.29.0",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.25",
+    "typescript": "^6.0.3"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT"
+}

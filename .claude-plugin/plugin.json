@@ -1,0 +1,10 @@
+{
+  "name": "troqpay",
+  "description": "Create Pix checkouts, inspect payments, read balances, and request withdrawals through TroqPay.",
+  "author": {
+    "name": "TroqPay",
+    "email": "dev@troqpay.com",
+    "url": "https://troqpay.com"
+  },
+  "homepage": "https://docs.troqpay.com/agents/claude-codex"
+}
