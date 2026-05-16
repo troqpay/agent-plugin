@@ -70,7 +70,7 @@ function areWithdrawalToolsEnabled() {
 }
 const server = new McpServer({
     name: "troqpay",
-    version: "0.1.1",
+    version: "0.1.2",
 });
 server.registerTool("troqpay_create_checkout", {
     title: "Create troqpay checkout",

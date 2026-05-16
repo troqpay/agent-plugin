@@ -1,6 +1,6 @@
 {
   "name": "@troqpay/agent-plugin",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "MCP server and Codex plugin wrapper for troqpay.",
   "type": "module",
   "repository": {
@@ -12,7 +12,7 @@
   },
   "homepage": "https://docs.troqpay.com/agents/claude-codex",
   "bin": {
-    "troqpay-mcp": "./dist/mcp.js"
+    "troqpay-mcp": "dist/mcp.js"
   },
   "files": [
     "dist",

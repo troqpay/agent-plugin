@@ -1,6 +1,6 @@
 {
   "name": "troqpay",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Use troqpay payments from Codex or Claude through MCP tools.",
   "author": {
     "name": "troqpay",

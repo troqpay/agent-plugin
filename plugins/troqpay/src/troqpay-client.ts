@@ -1,6 +1,6 @@
 const DEFAULT_BASE_URL = "https://api.troqpay.com";
 const DEFAULT_TIMEOUT_MS = 30_000;
-const CLIENT_HEADER = "troqpay-agent-plugin/0.1.1";
+const CLIENT_HEADER = "troqpay-agent-plugin/0.1.2";
 
 type FetchLike = typeof fetch;
 
