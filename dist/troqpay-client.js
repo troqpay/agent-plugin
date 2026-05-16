@@ -1,6 +1,6 @@
 const DEFAULT_BASE_URL = "https://api.troqpay.com";
 const DEFAULT_TIMEOUT_MS = 30_000;
-const CLIENT_HEADER = "troqpay-agent-plugin/0.1.0";
+const CLIENT_HEADER = "troqpay-agent-plugin/0.1.1";
 export class TroqpayAPIError extends Error {
     name = "TroqpayAPIError";
     status;
@@ -22,7 +22,22 @@ class TroqpayConfigurationError extends Error {
     name = "TroqpayConfigurationError";
 }
 function normalizeBaseUrl(baseUrl) {
-    return baseUrl.endsWith("/") ? baseUrl.slice(0, -1) : baseUrl;
+    const trimmedBaseUrl = baseUrl.trim();
+    let url;
+    try {
+        url = new URL(trimmedBaseUrl);
+    }
+    catch {
+        throw new TroqpayConfigurationError("`baseUrl` must be a valid URL.");
+    }
+    const isLocalhost = ["localhost", "127.0.0.1", "::1"].includes(url.hostname);
+    if (url.protocol !== "https:" && !(url.protocol === "http:" && isLocalhost)) {
+        throw new TroqpayConfigurationError("`baseUrl` must use https unless it points to localhost.");
+    }
+    url.hash = "";
+    url.search = "";
+    url.pathname = url.pathname.replace(/\/+$/, "");
+    return url.toString().replace(/\/$/, "");
 }
 function getFetch(fetchImpl) {
     if (fetchImpl) {
@@ -66,6 +81,15 @@ function createTimeoutSignal(timeoutMs, signal) {
         },
     };
 }
+function normalizeTimeoutMs(timeoutMs) {
+    if (timeoutMs === undefined) {
+        return DEFAULT_TIMEOUT_MS;
+    }
+    if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
+        throw new TroqpayConfigurationError("`timeoutMs` must be a positive number.");
+    }
+    return timeoutMs;
+}
 export class Troqpay {
     checkouts = {
         create: (params, requestOptions) => this.request({
@@ -88,12 +112,17 @@ export class Troqpay {
         }),
     };
     withdrawals = {
-        create: (params, requestOptions) => this.request({
-            method: "POST",
-            path: "/v1/withdrawals",
-            body: params,
-            ...requestOptions,
-        }),
+        create: (params, requestOptions) => {
+            if (!requestOptions?.idempotencyKey?.trim()) {
+                throw new TroqpayConfigurationError("`idempotencyKey` is required when creating withdrawals.");
+            }
+            return this.request({
+                method: "POST",
+                path: "/v1/withdrawals",
+                body: params,
+                ...requestOptions,
+            });
+        },
         retrieve: (withdrawalId, requestOptions) => this.request({
             method: "GET",
             path: `/v1/withdrawals/${encodeURIComponent(withdrawalId)}`,
@@ -105,12 +134,13 @@ export class Troqpay {
     timeoutMs;
     fetchImpl;
     constructor(options) {
-        if (!options.apiKey?.trim()) {
+        const apiKey = options.apiKey?.trim();
+        if (!apiKey) {
             throw new TroqpayConfigurationError("`apiKey` is required.");
         }
-        this.apiKey = options.apiKey;
+        this.apiKey = apiKey;
         this.baseUrl = normalizeBaseUrl(options.baseUrl ?? DEFAULT_BASE_URL);
-        this.timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+        this.timeoutMs = normalizeTimeoutMs(options.timeoutMs);
         this.fetchImpl = getFetch(options.fetch);
     }
     async request(options) {
@@ -122,11 +152,13 @@ export class Troqpay {
         if (options.body !== undefined) {
             headers.set("Content-Type", "application/json");
         }
-        if (options.idempotencyKey) {
-            headers.set("Idempotency-Key", options.idempotencyKey);
+        const idempotencyKey = options.idempotencyKey?.trim();
+        if (idempotencyKey) {
+            headers.set("Idempotency-Key", idempotencyKey);
         }
-        if (options.requestId) {
-            headers.set("Request-Id", options.requestId);
+        const requestId = options.requestId?.trim();
+        if (requestId) {
+            headers.set("Request-Id", requestId);
         }
         const timeout = createTimeoutSignal(this.timeoutMs, options.signal);
         try {

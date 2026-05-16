@@ -1,6 +1,6 @@
 {
   "name": "@troqpay/agent-plugin",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "MCP server and Codex plugin wrapper for troqpay.",
   "type": "module",
   "repository": {

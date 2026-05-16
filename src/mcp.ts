@@ -5,12 +5,17 @@ import { z } from "zod";
 
 import { Troqpay, TroqpayAPIError } from "./troqpay-client.js";
 
-const metadataSchema = z.record(z.string(), z.string()).optional();
+const metadataSchema = z
+  .record(z.string().min(1).max(64), z.string().max(500))
+  .refine((metadata) => Object.keys(metadata).length <= 20, {
+    message: "metadata supports up to 20 keys",
+  })
+  .optional();
 
 const customerSchema = z
   .object({
-    name: z.string().min(1),
-    email: z.string().email().optional(),
+    name: z.string().min(1).max(120),
+    email: z.string().email().max(254).optional(),
     document: z.string().min(3).max(32).optional(),
     phone: z.string().min(8).max(32).optional(),
   })
@@ -82,7 +87,7 @@ function areWithdrawalToolsEnabled() {
 
 const server = new McpServer({
   name: "troqpay",
-  version: "0.1.0",
+  version: "0.1.1",
 });
 
 server.registerTool(
