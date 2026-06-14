@@ -26,7 +26,7 @@ function getClient() {
 
   if (!apiKey) {
     throw new Error(
-      "TROQPAY_API_KEY is required. Set it to a trq_test_ or trq_live_ key."
+      "TROQPAY_API_KEY is required. Set it to a trq_test_ or trq_live_ key.",
     );
   }
 
@@ -36,12 +36,74 @@ function getClient() {
   });
 }
 
+// [privacy/art46 — minimização] A ferramenta MCP entrega o resultado a um LLM/agente.
+// PII do comprador (CPF/e-mail/telefone/nome) NÃO deve trafegar em claro para o modelo.
+// Mascaramos por chave conhecida, em profundidade; chaves não-PII (ex.: balance) passam.
+const maskEmail = (v: string) => {
+  const at = v.indexOf("@");
+  return at > 0 ? `${v[0]}***@${v.slice(at + 1)}` : "***";
+};
+const maskDigits = (v: string, keep: number) => {
+  const d = v.replace(/\D/g, "");
+  return d.length > keep ? `***${d.slice(-keep)}` : "***";
+};
+const maskName = (v: string) => {
+  const parts = v.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "***";
+  return parts.length > 1
+    ? `${parts[0]} ${parts[parts.length - 1][0]}.`
+    : parts[0];
+};
+const PII_MASKERS: Record<string, (v: string) => string> = {
+  email: maskEmail,
+  customeremail: maskEmail,
+  document: (v) => maskDigits(v, 2),
+  customerdocument: (v) => maskDigits(v, 2),
+  cpf: (v) => maskDigits(v, 2),
+  cnpj: (v) => maskDigits(v, 2),
+  taxid: (v) => maskDigits(v, 2),
+  phone: (v) => maskDigits(v, 4),
+  customerphone: (v) => maskDigits(v, 4),
+  phonee164: (v) => maskDigits(v, 4),
+  customername: maskName,
+  fullname: maskName,
+  payername: maskName,
+};
+// "name" puro só é PII quando aninhado num objeto de PESSOA (não mascara merchant/product name).
+const PERSON_PARENTS = new Set([
+  "customer",
+  "payer",
+  "buyer",
+  "holder",
+  "responsibleparty",
+  "beneficialowner",
+]);
+function maskPiiDeep(value: unknown, parentKey?: string): unknown {
+  if (Array.isArray(value))
+    return value.map((item) => maskPiiDeep(item, parentKey));
+  if (value && typeof value === "object") {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      const lower = k.toLowerCase();
+      const isPersonName =
+        lower === "name" && PERSON_PARENTS.has((parentKey ?? "").toLowerCase());
+      if (typeof v === "string" && (lower in PII_MASKERS || isPersonName)) {
+        out[k] = isPersonName ? maskName(v) : PII_MASKERS[lower](v);
+      } else {
+        out[k] = maskPiiDeep(v, k);
+      }
+    }
+    return out;
+  }
+  return value;
+}
+
 function asToolResult(data: unknown) {
   return {
     content: [
       {
         type: "text" as const,
-        text: JSON.stringify(data, null, 2),
+        text: JSON.stringify(maskPiiDeep(data), null, 2),
       },
     ],
   };
@@ -63,7 +125,7 @@ function asToolError(error: unknown) {
               requestId: error.requestId,
             },
             null,
-            2
+            2,
           ),
         },
       ],
@@ -100,7 +162,7 @@ server.registerTool(
       amount: z.number().int().positive().describe("Amount in BRL cents."),
       description: z.string().min(1).max(255).optional(),
       externalId: z.string().min(1).max(255).optional(),
-      expiresIn: z.number().int().min(60).max(86400).optional(),
+      expiresIn: z.number().int().min(900).max(86400).optional(),
       customer: customerSchema,
       metadata: metadataSchema,
       idempotencyKey: z
@@ -121,7 +183,7 @@ server.registerTool(
     } catch (error) {
       return asToolError(error);
     }
-  }
+  },
 );
 
 server.registerTool(
@@ -139,7 +201,7 @@ server.registerTool(
     } catch (error) {
       return asToolError(error);
     }
-  }
+  },
 );
 
 server.registerTool(
@@ -155,7 +217,7 @@ server.registerTool(
     } catch (error) {
       return asToolError(error);
     }
-  }
+  },
 );
 
 if (areWithdrawalToolsEnabled()) {
@@ -167,19 +229,22 @@ if (areWithdrawalToolsEnabled()) {
         "Create a production withdrawal request. Requires a live key, approved account, approved destination and Idempotency-Key.",
       inputSchema: {
         rail: z.enum(["BRL_PIX", "USDT_WALLET"]),
-        amount: z.string().min(1).describe("Decimal BRL amount, for example 100.00."),
+        amount: z
+          .string()
+          .min(1)
+          .describe("Decimal BRL amount, for example 100.00."),
         idempotencyKey: z.string().min(1),
       },
     },
     async ({ idempotencyKey, ...params }) => {
       try {
         return asToolResult(
-          await getClient().withdrawals.create(params, { idempotencyKey })
+          await getClient().withdrawals.create(params, { idempotencyKey }),
         );
       } catch (error) {
         return asToolError(error);
       }
-    }
+    },
   );
 
   server.registerTool(
@@ -193,11 +258,13 @@ if (areWithdrawalToolsEnabled()) {
     },
     async ({ withdrawalId }) => {
       try {
-        return asToolResult(await getClient().withdrawals.retrieve(withdrawalId));
+        return asToolResult(
+          await getClient().withdrawals.retrieve(withdrawalId),
+        );
       } catch (error) {
         return asToolError(error);
       }
-    }
+    },
   );
 }
 
