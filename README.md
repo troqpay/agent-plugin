@@ -12,6 +12,25 @@ The plugin exposes payment tools to Codex, Claude Desktop, and other MCP clients
 
 API keys are read from environment variables and are not passed as tool inputs.
 
+## AI integration paths
+
+Use one of these paths depending on where the agent runs:
+
+| Path | Best for | Artifact |
+| --- | --- | --- |
+| MCP plugin | Codex, Claude Desktop, agent workbenches | `@troqpay/agent-plugin` |
+| SDK | Custom backends, apps, workers | `@troqpay/sdk` |
+| LLM context | Prompt builders and docs ingestion | `https://docs.troqpay.com/llms.txt` |
+
+Recommended prompts for agents:
+
+- Create a TEST Pix checkout for a real order and return only the checkout URL.
+- Check the status of a checkout before giving the merchant next steps.
+- Read balance before suggesting a withdrawal.
+
+Agents should never receive raw API keys from the user message. Configure keys in
+the host environment only.
+
 ## Environment
 
 ```bash

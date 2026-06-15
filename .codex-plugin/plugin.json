@@ -14,14 +14,17 @@
     "troqpay",
     "payments",
     "pix",
-    "mcp"
+    "mcp",
+    "ai",
+    "agents",
+    "vibecoding"
   ],
   "skills": "./skills/",
   "mcpServers": "./.mcp.json",
   "interface": {
     "displayName": "troqpay",
-    "shortDescription": "Create Pix checkouts and inspect troqpay payments",
-    "longDescription": "troqpay exposes MCP tools for agent-assisted Pix checkout creation, checkout lookup, balance reads and production withdrawal operations. API keys stay in environment variables.",
+    "shortDescription": "Create Pix checkouts and inspect TroqPay data from agents",
+    "longDescription": "TroqPay exposes MCP tools for agent-assisted Pix checkout creation, checkout lookup, balance reads and optional withdrawal operations. API keys stay in environment variables. Use https://docs.troqpay.com/llms.txt as the LLM-friendly integration context.",
     "developerName": "troqpay",
     "category": "Developer Tools",
     "capabilities": [
@@ -33,9 +36,9 @@
     "privacyPolicyURL": "https://troqpay.com/privacidade",
     "termsOfServiceURL": "https://troqpay.com/termos",
     "defaultPrompt": [
-      "Crie um checkout Pix de teste com a troqpay",
-      "Consulte meu saldo troqpay",
-      "Verifique o status de um checkout troqpay"
+      "Crie um checkout Pix de teste com a TroqPay e retorne somente o link",
+      "Consulte meu saldo TroqPay antes de sugerir saque",
+      "Verifique o status de um checkout TroqPay e diga o proximo passo"
     ],
     "brandColor": "#8B80FF",
     "composerIcon": "./assets/troqpay-icon.svg",

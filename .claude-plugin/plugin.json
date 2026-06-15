@@ -1,6 +1,6 @@
 {
   "name": "troqpay",
-  "description": "Create Pix checkouts, inspect payments, read balances, and request withdrawals through TroqPay.",
+  "description": "Create Pix checkouts, inspect payments, read balances, and run safe TroqPay workflows from AI agents.",
   "author": {
     "name": "TroqPay",
     "email": "dev@troqpay.com",
